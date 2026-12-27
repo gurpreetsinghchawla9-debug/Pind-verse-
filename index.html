@@ -4,930 +4,534 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#87b9dc">
-<title>PIND VERSE | Open World Punjab</title>
-
+<title>PIND VERSE 2.0</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bc4e8;font-family:Arial,sans-serif;touch-action:none}
+body{margin:0;overflow:hidden;background:#91c9e9;font-family:Arial}
 #game{position:fixed;inset:0}
-canvas{display:block}
-#top{
- position:fixed;top:12px;left:14px;z-index:5;
- pointer-events:none;text-shadow:0 2px 5px #333;
-}
-#top h1{font-size:23px;letter-spacing:4px;margin:0;font-weight:900}
-#top span{font-size:11px;letter-spacing:2px;color:#eaffd0}
-#status{
- position:fixed;top:17px;right:15px;z-index:5;
- background:#17251dbb;padding:9px 12px;border-radius:12px;
- font-size:11px;pointer-events:none
-}
-#controls{position:fixed;inset:0;z-index:4;pointer-events:none}
-#joy{
- position:absolute;left:24px;bottom:35px;width:126px;height:126px;
- border:2px solid #ffffff88;border-radius:50%;
- background:#ffffff30;pointer-events:auto;touch-action:none;
-}
-#stick{
- position:absolute;left:37px;top:37px;width:48px;height:48px;
- background:#ffffffcc;border-radius:50%;box-shadow:0 2px 10px #3335;
-}
-#look{
- position:absolute;right:0;top:25%;width:48%;height:50%;
- pointer-events:auto;touch-action:none;
-}
-.action{
- position:absolute;right:20px;bottom:40px;
- width:65px;height:65px;border-radius:50%;
- border:2px solid #ffffffaa;background:#203b29bb;
- color:white;font-weight:bold;font-size:11px;
- pointer-events:auto;touch-action:manipulation;
-}
-#run{bottom:118px}
-#vehicle{bottom:198px}
-#help{
- position:fixed;bottom:9px;left:50%;transform:translateX(-50%);
- color:white;background:#17171799;padding:8px 13px;
- border-radius:20px;font-size:10px;white-space:nowrap;
- pointer-events:none
-}
-#loading{
- position:fixed;inset:0;background:#18271d;z-index:10;
- display:flex;align-items:center;justify-content:center;
- flex-direction:column;color:white;letter-spacing:4px;
-}
-#loading small{margin-top:12px;font-size:11px;letter-spacing:2px}
-#message{
- position:fixed;top:90px;left:50%;transform:translateX(-50%);
- background:#14251cdd;color:white;padding:10px 17px;
- border-radius:20px;font-size:12px;z-index:6;
- opacity:0;transition:opacity .3s;pointer-events:none;
-}
+#hud{position:fixed;top:14px;left:15px;color:white;z-index:5;text-shadow:0 2px 5px #333}
+#hud h1{font-size:23px;letter-spacing:4px;margin:0}
+#hud small{letter-spacing:2px}
+#status{position:fixed;right:12px;top:15px;color:white;background:#17291dcc;padding:10px;border-radius:12px;font-size:11px;z-index:5}
+#joy{position:fixed;bottom:30px;left:23px;width:125px;height:125px;border-radius:50%;border:2px solid #ffffff99;background:#ffffff30;z-index:6;touch-action:none}
+#stick{position:absolute;left:37px;top:37px;width:47px;height:47px;border-radius:50%;background:#ffffffdd}
+#look{position:fixed;right:0;top:25%;width:48%;height:50%;z-index:4;touch-action:none}
+.btn{position:fixed;right:18px;width:70px;height:60px;border-radius:18px;border:1px solid white;background:#183b2bdc;color:white;font-weight:bold;z-index:7;touch-action:none}
+#sprint{bottom:115px}
+#tractorBtn{bottom:35px}
+#message{position:fixed;top:75px;left:50%;transform:translateX(-50%);background:#173c2ddd;color:white;padding:10px 15px;border-radius:15px;z-index:8;font-size:12px;white-space:nowrap}
+#loading{position:fixed;inset:0;background:#14291c;z-index:10;color:white;display:grid;place-content:center;text-align:center;letter-spacing:4px;font-size:25px}
+#loading small{font-size:11px;margin-top:12px}
 </style>
 </head>
-
 <body>
 <div id="game"></div>
-
-<div id="top">
-<h1>PIND VERSE</h1>
-<span>OPEN WORLD • PUNJAB</span>
-</div>
-
+<div id="hud"><h1>PIND VERSE</h1><small>VILLAGE EDITION 2.0</small></div>
 <div id="status">PUNJAB • FREE ROAM</div>
-
-<div id="message"></div>
-
-<div id="controls">
- <div id="joy"><div id="stick"></div></div>
- <div id="look"></div>
- <button class="action" id="run">SPRINT</button>
- <button class="action" id="vehicle">TRACTOR</button>
-</div>
-
-<div id="help">LEFT: MOVE • RIGHT: CAMERA • TRACTOR: DRIVE</div>
-
-<div id="loading">
- <div style="font-size:29px;font-weight:900">PIND VERSE</div>
- <small>BUILDING YOUR WORLD...</small>
-</div>
+<div id="message">WELCOME TO PIND VERSE</div>
+<div id="joy"><div id="stick"></div></div>
+<div id="look"></div>
+<button class="btn" id="sprint">SPRINT</button>
+<button class="btn" id="tractorBtn">TRACTOR</button>
+<div id="loading">PIND VERSE<small>BUILDING PUNJAB...</small></div>
 
 <script type="module">
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
-/* =====================================
-   PIND VERSE WORLD ENGINE
-===================================== */
-
+/* ENGINE */
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x91c8e9);
-scene.fog=new THREE.Fog(0x91c8e9,100,390);
+scene.background=new THREE.Color(0x91c9ed);
+scene.fog=new THREE.Fog(0x91c9ed,100,330);
 
-const camera=new THREE.PerspectiveCamera(
-65,innerWidth/innerHeight,.1,700
-);
-
-const renderer=new THREE.WebGLRenderer({
-antialias:true,
-powerPreference:"high-performance"
-});
-
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.15;
+document.querySelector('#game').appendChild(renderer.domElement);
 
-document.getElementById('game').appendChild(renderer.domElement);
+/* LIGHT */
+scene.add(new THREE.HemisphereLight(0xd9f0ff,0x58613a,2));
 
-/* LIGHTING */
-
-scene.add(new THREE.HemisphereLight(0xdaf0ff,0x58643a,1.9));
-
-const sun=new THREE.DirectionalLight(0xffe6bd,2.8);
-sun.position.set(-90,130,70);
+const sun=new THREE.DirectionalLight(0xffe2b5,3);
+sun.position.set(-70,100,50);
 sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
-sun.shadow.camera.left=-110;
-sun.shadow.camera.right=110;
-sun.shadow.camera.top=110;
-sun.shadow.camera.bottom=-110;
-sun.shadow.bias=-.0004;
+sun.shadow.camera.left=-90;
+sun.shadow.camera.right=90;
+sun.shadow.camera.top=90;
+sun.shadow.camera.bottom=-90;
 scene.add(sun);
 
-/* DETERMINISTIC RANDOM */
-
-let seed=78291;
-function random(){
-seed=(seed*1664525+1013904223)>>>0;
-return seed/4294967296;
+/* RANDOM + TERRAIN */
+let seed=92347;
+function rand(){
+ seed=(seed*1664525+1013904223)>>>0;
+ return seed/4294967296;
 }
-
-/* TERRAIN */
-
 function hash(x,z){
-let v=Math.sin(x*127.1+z*311.7)*43758.5453;
-return v-Math.floor(v);
+ let n=Math.sin(x*127.1+z*311.7)*43758.5453;
+ return n-Math.floor(n);
 }
-
 function noise(x,z){
-let ix=Math.floor(x),iz=Math.floor(z);
-let fx=x-ix,fz=z-iz;
-fx=fx*fx*(3-2*fx);
-fz=fz*fz*(3-2*fz);
-return THREE.MathUtils.lerp(
-THREE.MathUtils.lerp(hash(ix,iz),hash(ix+1,iz),fx),
-THREE.MathUtils.lerp(hash(ix,iz+1),hash(ix+1,iz+1),fx),fz
-);
+ let a=Math.floor(x),b=Math.floor(z);
+ let u=x-a,v=z-b;
+ u=u*u*(3-2*u);v=v*v*(3-2*v);
+ return THREE.MathUtils.lerp(
+  THREE.MathUtils.lerp(hash(a,b),hash(a+1,b),u),
+  THREE.MathUtils.lerp(hash(a,b+1),hash(a+1,b+1),u),v
+ );
 }
-
 function heightAt(x,z){
-return (noise(x*.025,z*.025)-.5)*5+
-(noise(x*.09,z*.09)-.5)*1.2;
+ return (noise(x*.035,z*.035)-.5)*3+
+        (noise(x*.11,z*.11)-.5)*.7;
+}
+function material(c,r=1){
+ return new THREE.MeshStandardMaterial({color:c,roughness:r});
 }
 
-const terrainGeo=new THREE.PlaneGeometry(500,500,180,180);
-terrainGeo.rotateX(-Math.PI/2);
+/* LAND */
+const landGeo=new THREE.PlaneGeometry(400,400,140,140);
+landGeo.rotateX(-Math.PI/2);
+const lp=landGeo.attributes.position;
+const lc=[];
 
-const tp=terrainGeo.attributes.position;
-const terrainColors=[];
-
-for(let i=0;i<tp.count;i++){
-const x=tp.getX(i),z=tp.getZ(i);
-tp.setY(i,heightAt(x,z));
-
-const n=noise(x*.12,z*.12);
-const c=new THREE.Color();
-
-if(n>.62)c.setRGB(.32,.36,.12);
-else c.setRGB(.17+n*.08,.31+n*.10,.08+n*.035);
-
-terrainColors.push(c.r,c.g,c.b);
+for(let i=0;i<lp.count;i++){
+ let x=lp.getX(i),z=lp.getZ(i);
+ lp.setY(i,heightAt(x,z));
+ let n=noise(x*.1,z*.1);
+ let c=new THREE.Color().setRGB(.15+n*.09,.29+n*.12,.075+n*.03);
+ lc.push(c.r,c.g,c.b);
 }
+landGeo.setAttribute('color',new THREE.Float32BufferAttribute(lc,3));
+landGeo.computeVertexNormals();
+const land=new THREE.Mesh(landGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));
+land.receiveShadow=true;
+scene.add(land);
 
-terrainGeo.setAttribute(
-'color',new THREE.Float32BufferAttribute(terrainColors,3)
-);
-terrainGeo.computeVertexNormals();
-
-const terrain=new THREE.Mesh(
-terrainGeo,
-new THREE.MeshStandardMaterial({
-vertexColors:true,
-roughness:1
-})
-);
-terrain.receiveShadow=true;
-scene.add(terrain);
-
-/* MATERIALS */
-
-function mat(color,roughness=1){
-return new THREE.MeshStandardMaterial({color,roughness});
-}
-
-const roadMat=mat(0x777064);
-const soilMat=mat(0x73533a);
-const brickMat=mat(0xa85f42);
-const roofMat=mat(0x743d2b);
-const woodMat=mat(0x51321f);
-const leafMat=mat(0x245c2c);
-const yellowMat=mat(0xffd02e);
-const greenMat=mat(0x467b31);
-
-/* CURVED ROAD */
-
+/* ROAD THROUGH VILLAGE */
 const roadPoints=[
-[-250,0,45],
-[-180,0,35],
-[-110,0,22],
-[-50,0,25],
-[10,0,0],
-[80,0,-24],
-[155,0,-15],
-[250,0,-40]
+[-200,0,5],[-120,0,5],[-70,0,3],
+[0,0,0],[55,0,-8],[120,0,-18],[200,0,-30]
 ].map(p=>new THREE.Vector3(...p));
-
 const roadCurve=new THREE.CatmullRomCurve3(roadPoints);
 
-function makeRoad(curve,width){
-const verts=[],indices=[];
-const segments=450;
+function road(curve,width){
+ const verts=[],idx=[],steps=350;
+ for(let i=0;i<=steps;i++){
+  const t=i/steps,p=curve.getPoint(t),d=curve.getTangent(t);
+  const side=new THREE.Vector3(-d.z,0,d.x).normalize();
+  for(let s of [-width/2,width/2]){
+   let v=p.clone().addScaledVector(side,s);
+   v.y=heightAt(v.x,v.z)+.12;
+   verts.push(v.x,v.y,v.z);
+  }
+  if(i<steps){
+   let a=i*2;
+   idx.push(a,a+1,a+2,a+1,a+3,a+2);
+  }
+ }
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({
+  color:0x817665,roughness:1,side:THREE.DoubleSide
+ }));
+ scene.add(m);
+}
+road(roadCurve,8);
 
-for(let i=0;i<=segments;i++){
-const t=i/segments;
-const p=curve.getPoint(t);
-const tangent=curve.getTangent(t);
-const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+/* HOUSE BUILDER */
+const brick=material(0xb56b49);
+const roofMat=material(0x948879);
+const wood=material(0x50311f);
+const glass=material(0x253f48,.25);
 
-for(const w of [-width/2,width/2]){
-const v=p.clone().addScaledVector(side,w);
-v.y=heightAt(v.x,v.z)+.16;
-verts.push(v.x,v.y,v.z);
+function house(x,z,scale=1){
+ const h=new THREE.Group();
+ const walls=new THREE.Mesh(new THREE.BoxGeometry(10,5,9),brick);
+ walls.position.y=2.5;
+ h.add(walls);
+
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(10.6,.55,9.6),roofMat);
+ roof.position.y=5.15;h.add(roof);
+
+ // Parapet
+ for(const s of [-1,1]){
+  let wall=new THREE.Mesh(new THREE.BoxGeometry(10.5,.55,.3),roofMat);
+  wall.position.set(0,5.55,s*4.65);h.add(wall);
+ }
+ // Door
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.8,.15),wood);
+ door.position.set(0,1.4,4.57);h.add(door);
+
+ // Windows
+ for(const wx of [-3,3]){
+  const w=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.3,.15),glass);
+  w.position.set(wx,3.2,4.57);h.add(w);
+ }
+ // Courtyard
+ const yard=new THREE.Mesh(new THREE.BoxGeometry(15,.45,13),material(0xc7b18c));
+ yard.position.set(0,.15,11);h.add(yard);
+
+ h.position.set(x,heightAt(x,z),z);
+ h.scale.setScalar(scale);
+ h.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+ scene.add(h);
 }
 
-if(i<segments){
-const a=i*2;
-indices.push(a,a+1,a+2,a+1,a+3,a+2);
-}
+/* VILLAGE CLOSE TO SPAWN */
+house(-12,-20,1);
+house(13,-24,.9);
+house(-28,-43,.85);
+house(30,-48,.9);
+house(-42,16,.85);
+house(42,17,.95);
+house(-58,-15,.9);
+house(57,-30,.85);
+
+/* TREES */
+function tree(x,z,s=1){
+ const t=new THREE.Group();
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(.2,.3,3,7),wood
+ );
+ trunk.position.y=1.5;t.add(trunk);
+
+ const leaves=new THREE.Mesh(
+  new THREE.SphereGeometry(2,9,8),
+  material(0x286331)
+ );
+ leaves.position.y=4;
+ leaves.scale.set(1,1.2,1);
+ t.add(leaves);
+
+ const top=new THREE.Mesh(
+  new THREE.SphereGeometry(1.3,8,7),
+  material(0x397a36)
+ );
+ top.position.set(.9,4.6,.2);t.add(top);
+ t.position.set(x,heightAt(x,z),z);
+ t.scale.setScalar(s);
+ scene.add(t);
 }
 
-const g=new THREE.BufferGeometry();
-g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
-g.setIndex(indices);
-g.computeVertexNormals();
+// Deliberately place trees around houses and roads
+[
+ [-22,-13],[-33,-29],[25,-13],[42,-38],
+ [-52,2],[53,5],[-62,-39],[65,-45],
+ [-12,24],[17,28],[-90,-10],[95,-20],
+ [-100,35],[100,40],[-75,-65],[75,-70]
+].forEach(p=>tree(p[0],p[1],.8+rand()*.5));
 
-const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({
-color:0x777064,roughness:1,side:THREE.DoubleSide
-}));
-mesh.receiveShadow=true;
-scene.add(mesh);
+/* FIELDS */
+function field(cx,cz,w,d,type){
+ const count=550;
+ const stalkGeo=new THREE.CylinderGeometry(.04,.06,1.3,4);
+ const stalkMat=material(type==='mustard'?0x4c8736:0x8e803b);
+ const stalks=new THREE.InstancedMesh(stalkGeo,stalkMat,count);
+ let blooms=null;
+ if(type==='mustard'){
+  blooms=new THREE.InstancedMesh(
+   new THREE.SphereGeometry(.15,5,5),
+   material(0xffd42d),count
+  );
+ }
+ const o=new THREE.Object3D();
+ for(let i=0;i<count;i++){
+  const x=cx+(rand()-.5)*w;
+  const z=cz+(rand()-.5)*d;
+  const y=heightAt(x,z);
+  o.position.set(x,y+.65,z);
+  o.rotation.z=(rand()-.5)*.16;
+  o.rotation.y=rand()*6;
+  o.scale.setScalar(.65+rand()*.6);
+  o.updateMatrix();stalks.setMatrixAt(i,o.matrix);
+  if(blooms){
+   o.position.y=y+1.35;
+   o.updateMatrix();blooms.setMatrixAt(i,o.matrix);
+  }
+ }
+ scene.add(stalks);
+ if(blooms)scene.add(blooms);
 }
 
-makeRoad(roadCurve,8);
+// Fields visible from starting camera
+field(-65,-5,40,65,'mustard');
+field(68,-65,48,65,'mustard');
+field(-90,-100,65,55,'wheat');
+field(95,80,70,65,'wheat');
+field(10,100,55,60,'mustard');
 
 /* CANAL */
-
-const canal=new THREE.Group();
-const canalX=0,canalZ=-105;
-
+const canalZ=-78;
 const canalBed=new THREE.Mesh(
-new THREE.BoxGeometry(300,.8,13),
-soilMat
+ new THREE.BoxGeometry(240,.8,12),material(0x806647)
 );
-canalBed.position.set(0,-.3,canalZ);
-canal.add(canalBed);
+canalBed.position.set(0,-.2,canalZ);
+scene.add(canalBed);
 
-const waterGeo=new THREE.PlaneGeometry(300,9,120,8);
+const waterGeo=new THREE.PlaneGeometry(240,8,90,5);
 waterGeo.rotateX(-Math.PI/2);
+const water=new THREE.Mesh(waterGeo,new THREE.MeshStandardMaterial({
+ color:0x278eae,roughness:.18,metalness:.2
+}));
+water.position.set(0,.35,canalZ);
+scene.add(water);
 
-const waterMat=new THREE.MeshStandardMaterial({
-color:0x2999bd,
-roughness:.17,
-metalness:.25,
-transparent:true,
-opacity:.94
-});
-
-const water=new THREE.Mesh(waterGeo,waterMat);
-water.position.set(0,.25,canalZ);
-canal.add(water);
-
-const bankMat=mat(0x827b5a);
-for(const side of [-1,1]){
-const bank=new THREE.Mesh(
-new THREE.BoxGeometry(300,1.1,2),
-bankMat
-);
-bank.position.set(0,.2,canalZ+side*6);
-canal.add(bank);
+for(const s of [-1,1]){
+ const bank=new THREE.Mesh(
+  new THREE.BoxGeometry(240,.8,1.8),material(0x93805b)
+ );
+ bank.position.set(0,.35,canalZ+s*5);
+ scene.add(bank);
 }
 
-scene.add(canal);
-
 /* BRIDGE */
-
 const bridge=new THREE.Group();
-const bridgeDeck=new THREE.Mesh(
-new THREE.BoxGeometry(16,.7,17),
-mat(0xaaa18b)
-);
-bridgeDeck.position.y=1;
-bridge.add(bridgeDeck);
-
-for(const side of [-1,1]){
-const rail=new THREE.Mesh(
-new THREE.BoxGeometry(16,1.2,.4),
-mat(0x716957)
-);
-rail.position.set(0,1.9,side*8);
-bridge.add(rail);
+const deck=new THREE.Mesh(new THREE.BoxGeometry(14,.6,16),material(0xaaa18f));
+deck.position.y=1;bridge.add(deck);
+for(const s of [-1,1]){
+ const rail=new THREE.Mesh(new THREE.BoxGeometry(14,1,.3),material(0x756b5d));
+ rail.position.set(0,1.8,s*7.8);bridge.add(rail);
 }
 bridge.position.set(0,heightAt(0,canalZ)+.5,canalZ);
 scene.add(bridge);
 
-/* TREES */
-
-function createTree(){
-const tree=new THREE.Group();
-
-const trunk=new THREE.Mesh(
-new THREE.CylinderGeometry(.2,.32,3.3,7),
-woodMat
-);
-trunk.position.y=1.65;
-trunk.castShadow=true;
-tree.add(trunk);
-
-const crown=new THREE.Mesh(
-new THREE.SphereGeometry(2.1,8,7),
-leafMat
-);
-crown.scale.set(1,1.2,1);
-crown.position.y=4;
-crown.castShadow=true;
-tree.add(crown);
-
-const crown2=new THREE.Mesh(
-new THREE.SphereGeometry(1.5,8,7),
-mat(0x316b32)
-);
-crown2.position.set(.8,4.7,.2);
-tree.add(crown2);
-
-return tree;
-}
-
-for(let i=0;i<220;i++){
-const x=(random()-.5)*460;
-const z=(random()-.5)*460;
-
-if(Math.abs(z+105)<12)continue;
-
-const p=roadCurve.getPoint(
-THREE.MathUtils.clamp((x+250)/500,0,1)
-);
-if(Math.hypot(x-p.x,z-p.z)<13)continue;
-
-const tree=createTree();
-const scale=.65+random()*.65;
-tree.scale.setScalar(scale);
-tree.position.set(x,heightAt(x,z),z);
-scene.add(tree);
-}
-
-/* GRASS PATCHES */
-
-const grassGeo=new THREE.ConeGeometry(.16,.9,4);
-const grassMat=mat(0x4e8534);
-
-const grass=new THREE.InstancedMesh(grassGeo,grassMat,1800);
-const dummy=new THREE.Object3D();
-
-for(let i=0;i<1800;i++){
-const x=(random()-.5)*470;
-const z=(random()-.5)*470;
-
-dummy.position.set(x,heightAt(x,z)+.35,z);
-dummy.rotation.z=(random()-.5)*.3;
-dummy.rotation.y=random()*6.28;
-dummy.scale.setScalar(.35+random()*.8);
-dummy.updateMatrix();
-grass.setMatrixAt(i,dummy.matrix);
-}
-scene.add(grass);
-
-/* CROPS */
-
-function cropField(cx,cz,width,depth,type){
-const count=700;
-
-const stalkGeo=new THREE.CylinderGeometry(.045,.065,1.2,4);
-const stalkMat=type==='mustard'?greenMat:mat(0x8a7939);
-const stalks=new THREE.InstancedMesh(stalkGeo,stalkMat,count);
-
-let flowers=null;
-if(type==='mustard'){
-flowers=new THREE.InstancedMesh(
-new THREE.SphereGeometry(.16,5,5),
-yellowMat,count
-);
-}
-
-const o=new THREE.Object3D();
-
-for(let i=0;i<count;i++){
-const x=cx+(random()-.5)*width;
-const z=cz+(random()-.5)*depth;
-const y=heightAt(x,z);
-
-o.position.set(x,y+.6,z);
-o.rotation.z=(random()-.5)*.18;
-o.scale.setScalar(.7+random()*.6);
-o.updateMatrix();
-stalks.setMatrixAt(i,o.matrix);
-
-if(flowers){
-o.position.y=y+1.25;
-o.updateMatrix();
-flowers.setMatrixAt(i,o.matrix);
-}
-}
-scene.add(stalks);
-if(flowers)scene.add(flowers);
-}
-
-cropField(-130,0,60,70,'mustard');
-cropField(130,-65,65,75,'mustard');
-cropField(-115,-165,75,65,'wheat');
-cropField(130,100,80,70,'wheat');
-cropField(30,145,70,70,'mustard');
-
-/* PUNJABI VILLAGE HOUSES */
-
-function createHouse(x,z,scale=1){
-const house=new THREE.Group();
-
-const walls=new THREE.Mesh(
-new THREE.BoxGeometry(11,5.5,9),
-brickMat
-);
-walls.position.y=2.75;
-walls.castShadow=true;
-walls.receiveShadow=true;
-house.add(walls);
-
-// Flat rooftop
-const roof=new THREE.Mesh(
-new THREE.BoxGeometry(11.7,.55,9.7),
-mat(0xaaa18c)
-);
-roof.position.y=5.8;
-house.add(roof);
-
-// Roof boundary
-for(const side of [-1,1]){
-const wall=new THREE.Mesh(
-new THREE.BoxGeometry(11.7,.7,.3),
-mat(0x9c8d78)
-);
-wall.position.set(0,6.25,side*4.65);
-house.add(wall);
-}
-
-// Door
-const door=new THREE.Mesh(
-new THREE.BoxGeometry(1.65,3.1,.2),
-woodMat
-);
-door.position.set(0,1.55,4.58);
-house.add(door);
-
-// Windows
-for(const wx of [-3.5,3.5]){
-const win=new THREE.Mesh(
-new THREE.BoxGeometry(1.7,1.5,.2),
-mat(0x243f49,.2)
-);
-win.position.set(wx,3.5,4.58);
-house.add(win);
-
-const frame=new THREE.Mesh(
-new THREE.BoxGeometry(2,.15,.25),
-mat(0xe5d5b4)
-);
-frame.position.set(wx,4.3,4.7);
-house.add(frame);
-}
-
-// Courtyard wall
-const yard=new THREE.Mesh(
-new THREE.BoxGeometry(17,.8,15),
-mat(0xc5ae89)
-);
-yard.position.set(0,.4,12);
-house.add(yard);
-
-house.scale.setScalar(scale);
-house.position.set(x,heightAt(x,z),z);
-house.traverse(o=>{
-if(o.isMesh)o.castShadow=true;
-});
-scene.add(house);
-}
-
-// Houses arranged in village lanes
-[
-[-24,-30,1],[-48,-30,.9],
-[25,-38,1],[50,-38,.9],
-[-28,-62,.85],[27,-68,1],
-[-65,10,.9],[65,15,1],
-[-90,-30,.8],[90,-20,.85],
-[100,30,.95],[-100,45,.9]
-].forEach(p=>createHouse(...p));
-
-/* ELECTRIC POLES */
-
-for(let i=0;i<12;i++){
-const pole=new THREE.Group();
-
-const wood=new THREE.Mesh(
-new THREE.CylinderGeometry(.13,.18,9,6),
-woodMat
-);
-wood.position.y=4.5;
-pole.add(wood);
-
-const arm=new THREE.Mesh(
-new THREE.BoxGeometry(3,.2,.2),
-woodMat
-);
-arm.position.y=8;
-pole.add(arm);
-
-pole.position.set(-75+i*14,heightAt(-75+i*14,-15),-15);
-scene.add(pole);
-}
-
 /* CHARACTER */
-
 const player=new THREE.Group();
+const blue=material(0x193e8d);
+const skin=material(0xb97c55);
+const turbanMat=material(0xe9e5dc);
 
-const blueMat=mat(0x173b88);
-const skinMat=mat(0xb77b50);
-const paggMat=mat(0xe8e3d4);
-const blackMat=mat(0x26221f);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.4,.85,5,9),blue);
+body.position.y=1.25;player.add(body);
 
-const torso=new THREE.Mesh(
-new THREE.CapsuleGeometry(.42,.9,5,9),
-blueMat
-);
-torso.position.y=1.35;
-torso.castShadow=true;
-player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.29,12,10),skin);
+head.position.y=2.05;player.add(head);
 
-const head=new THREE.Mesh(
-new THREE.SphereGeometry(.31,12,10),
-skinMat
-);
-head.position.y=2.18;
-player.add(head);
+const pagg=new THREE.Mesh(new THREE.SphereGeometry(.33,12,9),turbanMat);
+pagg.scale.y=.7;pagg.position.y=2.3;player.add(pagg);
 
-const pagg=new THREE.Mesh(
-new THREE.SphereGeometry(.34,12,9),
-paggMat
-);
-pagg.scale.y=.7;
-pagg.position.y=2.42;
-player.add(pagg);
-
-// Arms
-const arms=[];
-for(const side of [-1,1]){
-const arm=new THREE.Mesh(
-new THREE.CapsuleGeometry(.13,.7,4,7),
-blueMat
-);
-arm.position.set(side*.55,1.4,0);
-arm.rotation.z=side*-.16;
-player.add(arm);
-arms.push(arm);
-}
-
-// Legs
 const legs=[];
-for(const side of [-1,1]){
-const leg=new THREE.Mesh(
-new THREE.CapsuleGeometry(.16,.65,4,7),
-blackMat
-);
-leg.position.set(side*.22,.45,0);
-player.add(leg);
-legs.push(leg);
+for(const s of [-1,1]){
+ const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.65,4,7),material(0x252b32));
+ leg.position.set(s*.22,.4,0);
+ player.add(leg);legs.push(leg);
 }
-
 player.position.set(0,heightAt(0,0),0);
 scene.add(player);
 
-/* TRACTOR */
-
+/* TRACTOR — RIGHT NEXT TO PLAYER */
 const tractor=new THREE.Group();
+const green=material(0x28783c);
+const black=material(0x191b1b);
 
-const tractorGreen=mat(0x28763b);
-const tireMat=mat(0x191b1a);
-const rimMat=mat(0xaaa9a0);
+const bonnet=new THREE.Mesh(new THREE.BoxGeometry(2,1.4,3),green);
+bonnet.position.y=1.5;tractor.add(bonnet);
 
-const engine=new THREE.Mesh(
-new THREE.BoxGeometry(2.2,1.5,3.2),
-tractorGreen
-);
-engine.position.y=1.55;
-tractor.add(engine);
+const hood=new THREE.Mesh(new THREE.BoxGeometry(1.6,.8,1.8),material(0x3a9b45));
+hood.position.set(0,2.25,.65);tractor.add(hood);
 
-const hood=new THREE.Mesh(
-new THREE.BoxGeometry(1.6,.9,2),
-mat(0x348d42)
-);
-hood.position.set(0,2.35,.65);
-tractor.add(hood);
-
-const seat=new THREE.Mesh(
-new THREE.BoxGeometry(1,.25,.9),
-woodMat
-);
-seat.position.set(0,2.4,-1);
-tractor.add(seat);
+const seat=new THREE.Mesh(new THREE.BoxGeometry(.9,.3,.8),wood);
+seat.position.set(0,2.25,-1);tractor.add(seat);
 
 const wheels=[];
-for(const side of [-1,1]){
-for(const z of [-1.3,1.15]){
-const radius=z<0?.85:.55;
-const wheel=new THREE.Mesh(
-new THREE.CylinderGeometry(radius,radius,.45,14),
-tireMat
-);
-wheel.rotation.z=Math.PI/2;
-wheel.position.set(side*1.15,radius,z);
-tractor.add(wheel);
-wheels.push(wheel);
-
-const rim=new THREE.Mesh(
-new THREE.CylinderGeometry(radius*.48,radius*.48,.47,12),
-rimMat
-);
-rim.rotation.z=Math.PI/2;
-rim.position.copy(wheel.position);
-tractor.add(rim);
+for(const s of [-1,1]){
+ for(const z of [-1.1,1.1]){
+  const radius=z<0?.8:.52;
+  const wheel=new THREE.Mesh(
+   new THREE.CylinderGeometry(radius,radius,.42,14),black
+  );
+  wheel.rotation.z=Math.PI/2;
+  wheel.position.set(s*1.05,radius,z);
+  tractor.add(wheel);wheels.push(wheel);
+ }
 }
-}
-
-const exhaust=new THREE.Mesh(
-new THREE.CylinderGeometry(.08,.08,1.4,7),
-blackMat
-);
-exhaust.position.set(-.5,3.2,.6);
-tractor.add(exhaust);
-
-tractor.position.set(12,heightAt(12,5),5);
-tractor.rotation.y=Math.PI;
+tractor.position.set(5,heightAt(5,3),3);
+tractor.rotation.y=-Math.PI/2;
 scene.add(tractor);
 
-/* GAME CONTROLS */
+/* CLOUDS */
+const clouds=[];
+const cloudMat=material(0xffffff);
+for(let i=0;i<20;i++){
+ const c=new THREE.Group();
+ for(let j=0;j<5;j++){
+  const puff=new THREE.Mesh(
+   new THREE.SphereGeometry(2.5+rand()*2,8,6),cloudMat
+  );
+  puff.position.set(j*2.5,rand(),rand()*2);
+  c.add(puff);
+ }
+ c.position.set((rand()-.5)*400,42+rand()*20,(rand()-.5)*400);
+ scene.add(c);clouds.push(c);
+}
 
-let joyX=0,joyY=0;
-let dragging=false;
-let angle=0;
-let pitch=.25;
-let sprint=false;
-let driving=false;
-let tractorSpeed=0;
-let walkTime=0;
+/* CONTROLS */
+let joyX=0,joyY=0,drag=false;
+let angle=0,pitch=.2,sprint=false,driving=false;
+let lastX=0,lastY=0,walk=0,speed=0;
 
-const joy=document.getElementById('joy');
-const stick=document.getElementById('stick');
+const joy=document.querySelector('#joy');
+const stick=document.querySelector('#stick');
 
 joy.addEventListener('pointerdown',e=>{
-dragging=true;
-joy.setPointerCapture(e.pointerId);
+ drag=true;joy.setPointerCapture(e.pointerId);
 });
-
 joy.addEventListener('pointermove',e=>{
-if(!dragging)return;
-const r=joy.getBoundingClientRect();
-let dx=e.clientX-r.left-r.width/2;
-let dy=e.clientY-r.top-r.height/2;
-const len=Math.hypot(dx,dy);
-const k=Math.min(1,43/(len||1));
-dx*=k;dy*=k;
-joyX=dx/43;
-joyY=dy/43;
-stick.style.transform=`translate(${dx}px,${dy}px)`;
+ if(!drag)return;
+ const r=joy.getBoundingClientRect();
+ let dx=e.clientX-r.left-62.5;
+ let dy=e.clientY-r.top-62.5;
+ let k=Math.min(1,43/(Math.hypot(dx,dy)||1));
+ dx*=k;dy*=k;
+ joyX=dx/43;joyY=dy/43;
+ stick.style.transform=`translate(${dx}px,${dy}px)`;
 });
-
-function resetJoy(){
-dragging=false;
-joyX=0;joyY=0;
-stick.style.transform='translate(0,0)';
+function stopJoy(){
+ drag=false;joyX=0;joyY=0;stick.style.transform='translate(0,0)';
 }
-joy.addEventListener('pointerup',resetJoy);
-joy.addEventListener('pointercancel',resetJoy);
+joy.addEventListener('pointerup',stopJoy);
+joy.addEventListener('pointercancel',stopJoy);
 
-const look=document.getElementById('look');
-let looking=false,lastX=0,lastY=0;
-
+const look=document.querySelector('#look');
+let lookActive=false;
 look.addEventListener('pointerdown',e=>{
-looking=true;
-lastX=e.clientX;
-lastY=e.clientY;
-look.setPointerCapture(e.pointerId);
+ lookActive=true;lastX=e.clientX;lastY=e.clientY;
+ look.setPointerCapture(e.pointerId);
 });
-
 look.addEventListener('pointermove',e=>{
-if(!looking)return;
-const dx=e.clientX-lastX;
-const dy=e.clientY-lastY;
-angle-=dx*.006;
-pitch=THREE.MathUtils.clamp(pitch+dy*.003,-.05,.8);
-lastX=e.clientX;
-lastY=e.clientY;
+ if(!lookActive)return;
+ angle-=(e.clientX-lastX)*.006;
+ pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.003,-.1,.8);
+ lastX=e.clientX;lastY=e.clientY;
 });
+look.addEventListener('pointerup',()=>lookActive=false);
+look.addEventListener('pointercancel',()=>lookActive=false);
 
-look.addEventListener('pointerup',()=>looking=false);
-look.addEventListener('pointercancel',()=>looking=false);
+const sprintBtn=document.querySelector('#sprint');
+sprintBtn.addEventListener('pointerdown',()=>sprint=true);
+sprintBtn.addEventListener('pointerup',()=>sprint=false);
+sprintBtn.addEventListener('pointercancel',()=>sprint=false);
 
-document.getElementById('run').addEventListener('pointerdown',()=>{
-sprint=true;
-});
-document.getElementById('run').addEventListener('pointerup',()=>{
-sprint=false;
-});
-document.getElementById('run').addEventListener('pointercancel',()=>{
-sprint=false;
-});
-
-function showMessage(t){
-const el=document.getElementById('message');
-el.textContent=t;
-el.style.opacity=1;
-setTimeout(()=>el.style.opacity=0,1800);
+function message(text){
+ const el=document.querySelector('#message');
+ el.textContent=text;
+ el.style.opacity=1;
+ clearTimeout(message.timer);
+ message.timer=setTimeout(()=>el.style.opacity=0,1700);
 }
 
-document.getElementById('vehicle').addEventListener('click',()=>{
-if(!driving){
-const d=player.position.distanceTo(tractor.position);
-if(d<12){
-driving=true;
-player.visible=false;
-showMessage('TRACTOR MODE ON');
-document.getElementById('vehicle').textContent='EXIT';
-}else{
-showMessage('GO NEAR THE TRACTOR FIRST');
-}
-}else{
-driving=false;
-player.visible=true;
-player.position.copy(tractor.position);
-player.position.x+=3;
-player.position.y=heightAt(player.position.x,player.position.z);
-showMessage('YOU LEFT THE TRACTOR');
-document.getElementById('vehicle').textContent='TRACTOR';
-}
+document.querySelector('#tractorBtn').addEventListener('click',()=>{
+ if(!driving){
+  if(player.position.distanceTo(tractor.position)<12){
+   driving=true;player.visible=false;
+   message('TRACTOR MODE');
+   document.querySelector('#tractorBtn').textContent='EXIT';
+  }else message('MOVE CLOSER TO TRACTOR');
+ }else{
+  driving=false;player.visible=true;
+  player.position.set(tractor.position.x+3,heightAt(tractor.position.x+3,tractor.position.z),tractor.position.z);
+  document.querySelector('#tractorBtn').textContent='TRACTOR';
+  message('BACK ON FOOT');
+ }
 });
 
-/* KEYBOARD CONTROLS */
-
+/* KEYBOARD */
 const keys={};
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;});
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 
-/* CAMERA AND GAME LOOP */
-
+/* GAME LOOP */
 const clock=new THREE.Clock();
 const target=new THREE.Vector3();
 const forward=new THREE.Vector3();
-const right=new THREE.Vector3();
+const side=new THREE.Vector3();
 
 function animate(){
-requestAnimationFrame(animate);
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.035);
+ const time=clock.elapsedTime;
 
-const dt=Math.min(clock.getDelta(),.035);
-const elapsed=clock.elapsedTime;
+ // Water waves
+ const wp=waterGeo.attributes.position;
+ for(let i=0;i<wp.count;i++){
+  wp.setY(i,Math.sin(wp.getX(i)*.12+time*1.4)*.055);
+ }
+ wp.needsUpdate=true;
+ waterGeo.computeVertexNormals();
 
-// Animated water
-const wp=waterGeo.attributes.position;
-for(let i=0;i<wp.count;i++){
-const x=wp.getX(i);
-const z=wp.getZ(i);
-wp.setY(i,Math.sin(x*.12+elapsed*1.5)*.08+
-Math.cos(z*.8+elapsed)*.04);
-}
-wp.needsUpdate=true;
-waterGeo.computeVertexNormals();
+ forward.set(-Math.sin(angle),0,-Math.cos(angle));
+ side.set(-forward.z,0,forward.x);
 
-// Camera direction
-forward.set(-Math.sin(angle),0,-Math.cos(angle));
-right.set(-forward.z,0,forward.x);
+ let mx=joyX,my=-joyY;
+ if(keys.w||keys.arrowup)my=1;
+ if(keys.s||keys.arrowdown)my=-1;
+ if(keys.a||keys.arrowleft)mx=-1;
+ if(keys.d||keys.arrowright)mx=1;
 
-let moveX=joyX;
-let moveY=-joyY;
+ if(driving){
+  speed=THREE.MathUtils.damp(speed,my*(sprint?18:11),3,dt);
+  tractor.rotation.y-=mx*dt*.9;
+  tractor.position.x+=Math.sin(tractor.rotation.y)*speed*dt;
+  tractor.position.z+=Math.cos(tractor.rotation.y)*speed*dt;
+  tractor.position.y=heightAt(tractor.position.x,tractor.position.z);
+  wheels.forEach(w=>w.rotation.x+=speed*dt);
+  target.copy(tractor.position);target.y+=2;
+ }else{
+  if(Math.abs(mx)+Math.abs(my)>.08){
+   const dir=forward.clone().multiplyScalar(my).addScaledVector(side,mx).normalize();
+   player.position.addScaledVector(dir,dt*(sprint?12:7));
+   player.rotation.y=Math.atan2(dir.x,dir.z);
+   walk+=dt*(sprint?12:8);
+   legs[0].rotation.x=Math.sin(walk)*.55;
+   legs[1].rotation.x=-Math.sin(walk)*.55;
+  }else{
+   legs.forEach(l=>l.rotation.x=0);
+  }
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-190,190);
+  player.position.z=THREE.MathUtils.clamp(player.position.z,-190,190);
+  player.position.y=heightAt(player.position.x,player.position.z);
+  target.copy(player.position);target.y+=1.5;
+ }
 
-if(keys['w']||keys['arrowup'])moveY=1;
-if(keys['s']||keys['arrowdown'])moveY=-1;
-if(keys['a']||keys['arrowleft'])moveX=-1;
-if(keys['d']||keys['arrowright'])moveX=1;
+ // Camera follows character
+ const distance=driving?14:10;
+ const offset=new THREE.Vector3(
+  Math.sin(angle)*distance,
+  (driving?6:4)+pitch*5,
+  Math.cos(angle)*distance
+ );
+ camera.position.lerp(target.clone().add(offset),.11);
+ camera.lookAt(target);
 
-const moving=Math.abs(moveX)+Math.abs(moveY)>.08;
+ // Clouds drift
+ clouds.forEach(c=>{
+  c.position.x+=dt*.4;
+  if(c.position.x>220)c.position.x=-220;
+ });
 
-if(driving){
-const direction=moveY;
-tractorSpeed=THREE.MathUtils.damp(
-tractorSpeed,direction*(sprint?20:12),3,dt
-);
-tractor.rotation.y-=moveX*dt*.9*(Math.abs(tractorSpeed)/12);
-tractor.position.x+=Math.sin(tractor.rotation.y)*tractorSpeed*dt;
-tractor.position.z+=Math.cos(tractor.rotation.y)*tractorSpeed*dt;
-tractor.position.y=heightAt(tractor.position.x,tractor.position.z);
-
-wheels.forEach(w=>w.rotation.x+=tractorSpeed*dt*1.4);
-
-target.copy(tractor.position);
-target.y+=2;
-}else{
-tractorSpeed=0;
-if(moving){
-const direction=forward.clone().multiplyScalar(moveY)
-.addScaledVector(right,moveX).normalize();
-
-const speed=sprint?13:7;
-player.position.addScaledVector(direction,dt*speed);
-player.rotation.y=Math.atan2(direction.x,direction.z);
-
-walkTime+=dt*(sprint?12:8);
-legs[0].rotation.x=Math.sin(walkTime)*.55;
-legs[1].rotation.x=-Math.sin(walkTime)*.55;
-arms[0].rotation.x=-Math.sin(walkTime)*.35;
-arms[1].rotation.x=Math.sin(walkTime)*.35;
-}else{
-legs.forEach(l=>l.rotation.x=0);
-arms.forEach(a=>a.rotation.x=0);
-}
-
-player.position.x=THREE.MathUtils.clamp(player.position.x,-240,240);
-player.position.z=THREE.MathUtils.clamp(player.position.z,-240,240);
-player.position.y=heightAt(player.position.x,player.position.z);
-target.copy(player.position);
-target.y+=1.5;
+ renderer.render(scene,camera);
 }
 
-// Camera
-const distance=driving?15:10;
-const height=driving?6:4+pitch*5;
-const offset=new THREE.Vector3(
-Math.sin(angle)*distance,
-height,
-Math.cos(angle)*distance
-);
-
-camera.position.lerp(target.clone().add(offset),.10);
-camera.lookAt(target);
-
-// Clouds drift
-// Clouds are generated below and moved in this loop.
-clouds.forEach(c=>{
-c.position.x+=dt*.45;
-if(c.position.x>270)c.position.x=-270;
-});
-
-// Sunlight and rendering
-renderer.render(scene,camera);
-}
-
-/* CLOUDS */
-
-const clouds=[];
-const cloudMaterial=new THREE.MeshStandardMaterial({
-color:0xffffff,roughness:1
-});
-
-for(let i=0;i<28;i++){
-const cloud=new THREE.Group();
-for(let j=0;j<5;j++){
-const puff=new THREE.Mesh(
-new THREE.SphereGeometry(2.5+random()*2.5,8,6),
-cloudMaterial
-);
-puff.position.set(j*2.7,random()*1.3,random()*2);
-cloud.add(puff);
-}
-cloud.position.set(
-(random()-.5)*500,
-38+random()*25,
-(random()-.5)*450
-);
-scene.add(cloud);
-clouds.push(cloud);
-}
-
-/* START */
-
-camera.position.set(0,8,12);
-camera.lookAt(player.position);
+/* INITIAL CAMERA — VILLAGE IN FRONT */
+camera.position.set(0,5,10);
+camera.lookAt(0,2,-10);
 
 addEventListener('resize',()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 });
 
-document.getElementById('loading').style.display='none';
-showMessage('WELCOME TO PIND VERSE');
-
+document.querySelector('#loading').style.display='none';
 animate();
-
 </script>
 </body>
 </html>
