@@ -1,0 +1,310 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PIND VERSE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial;color:white}
+#game{position:fixed;inset:0}
+#hud{position:fixed;top:15px;left:15px;z-index:2}
+#hud h2{margin:0;font-size:22px;letter-spacing:3px}
+#hud small{color:#d9f4d4}
+#hint{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);font-size:12px;background:#0007;padding:9px 15px;border-radius:20px;white-space:nowrap}
+#joy{position:fixed;bottom:35px;left:25px;width:120px;height:120px;border-radius:50%;background:#ffffff30;border:2px solid #ffffff70;z-index:3;touch-action:none}
+#stick{position:absolute;width:48px;height:48px;left:34px;top:34px;border-radius:50%;background:#ffffffbb}
+#look{position:fixed;right:0;top:30%;width:48%;height:45%;z-index:1;touch-action:none}
+#loading{position:fixed;inset:0;background:#101b17;display:grid;place-items:center;z-index:5;font-size:22px;letter-spacing:3px}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud"><h2>PIND VERSE</h2><small>OPEN WORLD • PUNJAB</small></div>
+<div id="joy"><div id="stick"></div></div>
+<div id="look"></div>
+<div id="hint">DRAG LEFT JOYSTICK TO WALK • DRAG RIGHT TO LOOK</div>
+<div id="loading">PIND VERSE<br><small>Loading world...</small></div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x91c9ec);
+scene.fog=new THREE.Fog(0x91c9ec,100,280);
+
+const camera=new THREE.PerspectiveCamera(
+65,innerWidth/innerHeight,0.1,600
+);
+
+const renderer=new THREE.WebGLRenderer({
+antialias:true,powerPreference:'high-performance'
+});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1;
+document.getElementById('game').appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xc7e7ff,0x637442,2));
+
+const sun=new THREE.DirectionalLight(0xffe2ae,3);
+sun.position.set(-70,100,50);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+scene.add(sun);
+
+// Procedural terrain noise
+function hash(x,z){
+const v=Math.sin(x*127.1+z*311.7)*43758.5453;
+return v-Math.floor(v);
+}
+function noise(x,z){
+let ix=Math.floor(x),iz=Math.floor(z);
+let fx=x-ix,fz=z-iz;
+fx=fx*fx*(3-2*fx);
+fz=fz*fz*(3-2*fz);
+return THREE.MathUtils.lerp(
+THREE.MathUtils.lerp(hash(ix,iz),hash(ix+1,iz),fx),
+THREE.MathUtils.lerp(hash(ix,iz+1),hash(ix+1,iz+1),fx),fz
+);
+}
+function heightAt(x,z){
+return (noise(x*.035,z*.035)-.5)*3+
+(noise(x*.11,z*.11)-.5)*.7;
+}
+
+const geo=new THREE.PlaneGeometry(240,240,160,160);
+geo.rotateX(-Math.PI/2);
+const pos=geo.attributes.position;
+const colors=[];
+for(let i=0;i<pos.count;i++){
+const x=pos.getX(i),z=pos.getZ(i);
+const h=heightAt(x,z);
+pos.setY(i,h);
+const n=noise(x*.13,z*.13);
+const c=new THREE.Color().setRGB(
+.13+n*.10,.25+n*.15,.07+n*.035
+);
+colors.push(c.r,c.g,c.b);
+}
+geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+geo.computeVertexNormals();
+
+const ground=new THREE.Mesh(geo,
+new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));
+ground.receiveShadow=true;
+scene.add(ground);
+
+// Curved village road
+const roadPoints=[
+new THREE.Vector3(-115,.2,25),
+new THREE.Vector3(-65,.2,10),
+new THREE.Vector3(-15,.2,15),
+new THREE.Vector3(35,.2,-5),
+new THREE.Vector3(90,.2,-25),
+new THREE.Vector3(120,.2,-15)
+];
+const roadCurve=new THREE.CatmullRomCurve3(roadPoints);
+const roadGeo=new THREE.BufferGeometry();
+const roadVerts=[],roadIndices=[];
+const segments=250;
+for(let i=0;i<=segments;i++){
+const t=i/segments;
+const p=roadCurve.getPoint(t);
+const tangent=roadCurve.getTangent(t);
+const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+for(const w of [-3.5,3.5]){
+const v=p.clone().addScaledVector(side,w);
+v.y=heightAt(v.x,v.z)+.12;
+roadVerts.push(v.x,v.y,v.z);
+}
+if(i<segments){
+const a=i*2;
+roadIndices.push(a,a+1,a+2,a+1,a+3,a+2);
+}
+}
+roadGeo.setAttribute('position',
+new THREE.Float32BufferAttribute(roadVerts,3));
+roadGeo.setIndex(roadIndices);
+roadGeo.computeVertexNormals();
+const road=new THREE.Mesh(roadGeo,
+new THREE.MeshStandardMaterial({color:0x777064,roughness:1}));
+scene.add(road);
+
+// Water canal
+const water=new THREE.Mesh(
+new THREE.PlaneGeometry(240,8),
+new THREE.MeshStandardMaterial({
+color:0x278bb0,metalness:.35,roughness:.16
+})
+);
+water.rotation.x=-Math.PI/2;
+water.position.set(0,.25,-75);
+scene.add(water);
+
+// Instanced trees
+const treeGeo=new THREE.CylinderGeometry(.12,.22,2.8,6);
+const leafGeo=new THREE.ConeGeometry(1.4,4,7);
+const trunkMat=new THREE.MeshStandardMaterial({color:0x68452b});
+const leafMat=new THREE.MeshStandardMaterial({color:0x285b29});
+const trunks=new THREE.InstancedMesh(treeGeo,trunkMat,450);
+const leaves=new THREE.InstancedMesh(leafGeo,leafMat,450);
+const dummy=new THREE.Object3D();
+let count=0;
+for(let i=0;i<450;i++){
+const x=(hash(i,4)-.5)*220;
+const z=(hash(i,9)-.5)*220;
+if(Math.abs(z+75)<9)continue;
+const onRoad=roadCurve.getPoint(
+Math.max(0,Math.min(1,(x+115)/235))
+).distanceTo(new THREE.Vector3(x,0,z))<9;
+if(onRoad)continue;
+const y=heightAt(x,z);
+dummy.position.set(x,y+1.4,z);
+dummy.scale.setScalar(.7+hash(i,8)*.7);
+dummy.updateMatrix();trunks.setMatrixAt(count,dummy.matrix);
+dummy.position.y=y+4;
+dummy.updateMatrix();leaves.setMatrixAt(count,dummy.matrix);
+count++;
+}
+trunks.count=count;leaves.count=count;
+scene.add(trunks,leaves);
+
+// Character
+const player=new THREE.Group();
+const body=new THREE.Mesh(
+new THREE.CapsuleGeometry(.38,.85,4,8),
+new THREE.MeshStandardMaterial({color:0x263d86})
+);
+body.position.y=1.15;
+body.castShadow=true;
+player.add(body);
+
+const head=new THREE.Mesh(
+new THREE.SphereGeometry(.3,12,12),
+new THREE.MeshStandardMaterial({color:0xb98259})
+);
+head.position.y=2;
+player.add(head);
+
+const turban=new THREE.Mesh(
+new THREE.SphereGeometry(.32,12,8),
+new THREE.MeshStandardMaterial({color:0xe5e2d7})
+);
+turban.scale.y=.65;
+turban.position.y=2.23;
+player.add(turban);
+
+scene.add(player);
+player.position.set(0,heightAt(0,0),0);
+
+// Clouds
+const clouds=[];
+const cloudMat=new THREE.MeshStandardMaterial({
+color:0xffffff,roughness:1
+});
+for(let i=0;i<18;i++){
+const cloud=new THREE.Group();
+for(let j=0;j<5;j++){
+const puff=new THREE.Mesh(
+new THREE.SphereGeometry(2.5+hash(i,j)*2,8,6),cloudMat
+);
+puff.position.set(j*2.5,hash(j,i)*1.2,hash(i,j+3)*2);
+cloud.add(puff);
+}
+cloud.position.set((hash(i,2)-.5)*220,
+38+hash(i,3)*15,(hash(i,4)-.5)*220);
+scene.add(cloud);clouds.push(cloud);
+}
+
+// Mobile controls
+let joyX=0,joyY=0,drag=false,lastX=0,lastY=0;
+const joy=document.getElementById('joy');
+const stick=document.getElementById('stick');
+
+joy.addEventListener('pointerdown',e=>{
+drag=true;joy.setPointerCapture(e.pointerId);
+});
+joy.addEventListener('pointermove',e=>{
+if(!drag)return;
+const r=joy.getBoundingClientRect();
+const dx=e.clientX-(r.left+r.width/2);
+const dy=e.clientY-(r.top+r.height/2);
+const len=Math.hypot(dx,dy);
+const scale=Math.min(1,42/(len||1));
+joyX=dx*scale/42;joyY=dy*scale/42;
+stick.style.transform=`translate(${dx*scale}px,${dy*scale}px)`;
+});
+function endJoy(){
+drag=false;joyX=0;joyY=0;
+stick.style.transform='translate(0,0)';
+}
+joy.addEventListener('pointerup',endJoy);
+joy.addEventListener('pointercancel',endJoy);
+
+let angle=0,pitch=.22;
+const look=document.getElementById('look');
+look.addEventListener('pointerdown',e=>{
+lastX=e.clientX;lastY=e.clientY;
+look.setPointerCapture(e.pointerId);
+});
+look.addEventListener('pointermove',e=>{
+if(!e.buttons)return;
+angle-=(e.clientX-lastX)*.006;
+pitch=THREE.MathUtils.clamp(
+pitch+(e.clientY-lastY)*.003,-.1,.9
+);
+lastX=e.clientX;lastY=e.clientY;
+});
+
+// Game loop
+const clock=new THREE.Clock();
+const forward=new THREE.Vector3();
+function animate(){
+requestAnimationFrame(animate);
+const dt=Math.min(clock.getDelta(),.04);
+
+forward.set(-Math.sin(angle),0,-Math.cos(angle));
+const side=new THREE.Vector3(-forward.z,0,forward.x);
+const movement=forward.clone().multiplyScalar(-joyY)
+.addScaledVector(side,joyX);
+
+if(movement.length()>0.08){
+movement.normalize();
+player.position.addScaledVector(movement,dt*9);
+player.rotation.y=Math.atan2(movement.x,movement.z);
+}
+player.position.x=THREE.MathUtils.clamp(player.position.x,-115,115);
+player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);
+player.position.y=heightAt(player.position.x,player.position.z);
+
+const target=player.position.clone().add(new THREE.Vector3(0,1.4,0));
+const offset=new THREE.Vector3(
+Math.sin(angle)*11,
+4+pitch*7,
+Math.cos(angle)*11
+);
+camera.position.lerp(target.clone().add(offset),.09);
+camera.lookAt(target);
+
+clouds.forEach(c=>{c.position.x+=dt*.7;if(c.position.x>135)c.position.x=-135;});
+water.material.roughness=.16;
+renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+
+document.getElementById('loading').style.display='none';
+</script>
+</body>
+</html>
