@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#101a16" />
+  <title>PIND VERSE — Open World Punjab</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="loading">
+    <div class="loading-title">PIND VERSE</div>
+    <div class="loading-sub">LOADING PUNJAB OPEN WORLD</div>
+    <div class="loading-track"><div id="loadingBar"></div></div>
+    <div class="loading-note">A living village prototype</div>
+  </div>
+
+  <div id="game">
+    <div id="topHud">
+      <div class="brand"><span class="brand-mark">PV</span><span>PIND VERSE</span></div>
+      <div class="hud-right">
+        <div class="pill" id="clock">08:30 AM</div>
+        <div class="pill" id="weatherLabel">CLEAR</div>
+      </div>
+    </div>
+
+    <div id="mission">
+      <div class="mission-kicker">CURRENT OBJECTIVE</div>
+      <div id="missionText">Explore your pind</div>
+      <div class="mission-hint" id="missionHint">Walk around and discover the village.</div>
+    </div>
+
+    <div id="status">
+      <div class="status-line"><span class="dot"></span><span id="statusText">ON FOOT</span></div>
+      <div id="speedText">0 KM/H</div>
+    </div>
+
+    <div id="crosshair">+</div>
+    <div id="toast"></div>
+
+    <div id="controls">
+      <div id="lookPad" aria-label="Look around"></div>
+      <div id="joystick">
+        <div id="stick"></div>
+      </div>
+      <div id="actionButtons">
+        <button id="sprintBtn" class="control-btn">RUN</button>
+        <button id="interactBtn" class="control-btn primary">ENTER</button>
+        <button id="cameraBtn" class="control-btn">CAM</button>
+      </div>
+    </div>
+
+    <div id="desktopHelp">WASD / ARROWS: MOVE &nbsp; SHIFT: RUN &nbsp; E: ENTER / EXIT VEHICLE &nbsp; MOUSE DRAG: LOOK</div>
+
+    <div id="menuButtons">
+      <button id="dayBtn" class="mini-btn">DAY / NIGHT</button>
+      <button id="weatherBtn" class="mini-btn">WEATHER</button>
+      <button id="mapBtn" class="mini-btn">MAP</button>
+    </div>
+
+    <div id="mapPanel">
+      <div class="map-head"><b>PIND MAP</b><button id="closeMap">×</button></div>
+      <div class="map-grid">
+        <div>🏠 <span>Village homes</span></div>
+        <div>🛕 <span>Gurdwara Sahib</span></div>
+        <div>🚜 <span>Tractor</span></div>
+        <div>🌾 <span>Fields & canal</span></div>
+      </div>
+      <div class="map-foot">Explore the roads to discover the village.</div>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
